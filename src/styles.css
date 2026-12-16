@@ -231,6 +231,7 @@ select:focus {
 .badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   margin-top: 6px;
 }
@@ -396,7 +397,7 @@ table.nutri {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
   max-width: 616px;
   margin: 0 auto;
   display: flex;
@@ -423,4 +424,277 @@ table.nutri {
   color: var(--muted);
   text-align: center;
   padding: 0 12px;
+}
+
+/* ---------- Étape 2 : journal ---------- */
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+.tabbar button {
+  min-height: 52px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabbar button.on {
+  color: var(--accent);
+}
+
+.date-title {
+  position: relative;
+  text-align: center;
+  cursor: pointer;
+}
+.date-title h1::first-letter {
+  text-transform: uppercase;
+}
+.date-title input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.btn.slim {
+  min-height: 40px;
+  padding: 6px;
+}
+
+.summary .kcal-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.summary .big {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.remaining {
+  font-weight: 600;
+  margin: 6px 0 10px;
+}
+.macro-rows {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+.macro-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.macro-row .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.macro-row .bar-track,
+.macro-row > .small {
+  grid-column: 1 / -1;
+}
+.bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  overflow: hidden;
+  margin: 6px 0 2px;
+}
+.bar-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  background: var(--line);
+}
+.bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.meal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.meal-head h3 {
+  margin: 0;
+  flex: 1;
+}
+.meal-head .link {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  min-width: 44px;
+}
+.meal .list {
+  margin: 4px 0;
+}
+.btn.add {
+  min-height: 46px;
+  margin-top: 6px;
+  background: transparent;
+  border-style: dashed;
+  color: var(--accent);
+}
+.item .right {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.segmented button {
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.segmented button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 12px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  min-height: 46px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs button.on {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.row.actions {
+  margin: 10px 0;
+  align-items: stretch;
+}
+.row.actions .btn {
+  width: 100%;
+  padding: 10px 6px;
+}
+
+.searchbar {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.searchbar input {
+  flex: 1;
+  min-height: 52px;
+}
+.searchbar .btn {
+  width: auto;
+  min-height: 52px;
+}
+
+.plus {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.plus.done {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.big-input {
+  font-size: 1.3rem !important;
+  font-weight: 600;
+  text-align: center;
+}
+.date-field {
+  margin-top: 12px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--card);
+  border-radius: 18px 18px 0 0;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet-head h3 {
+  margin: 0;
 }

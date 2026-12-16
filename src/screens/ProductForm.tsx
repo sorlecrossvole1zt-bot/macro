@@ -21,16 +21,39 @@ import { showToast } from '../lib/undo';
 import { back, go } from '../router';
 
 /** Nouvelle fiche (produit introuvable) ou modification d'une fiche existante. */
-export function ProductForm({ id, code, notFound }: { id?: string; code?: string; notFound?: boolean }) {
+export function ProductForm({
+  id,
+  code,
+  notFound,
+  addContext,
+}: {
+  id?: string;
+  code?: string;
+  notFound?: boolean;
+  /** Venu de « Ajouter » : après l'enregistrement, on passe à la quantité (?d=…&m=…). */
+  addContext?: string;
+}) {
   const existing = useLiveQuery(async () => (id ? db.products.get(id) : undefined), [id], null);
   if (id && existing === null) return <div className="screen" />;
   if (id && !existing) return <div className="screen card">Fiche introuvable.</div>;
-  return <Form key={existing?.id ?? 'new'} existing={existing ?? undefined} code={code} notFound={notFound} />;
+  return (
+    <Form key={existing?.id ?? 'new'} existing={existing ?? undefined} code={code} notFound={notFound} addContext={addContext} />
+  );
 }
 
 type Fields = Record<NutrientKey, string>;
 
-function Form({ existing, code, notFound }: { existing?: Product; code?: string; notFound?: boolean }) {
+function Form({
+  existing,
+  code,
+  notFound,
+  addContext,
+}: {
+  existing?: Product;
+  code?: string;
+  notFound?: boolean;
+  addContext?: string;
+}) {
   const [name, setName] = useState(existing?.name ?? '');
   const [brand, setBrand] = useState(existing?.brand ?? '');
   const [barcode, setBarcode] = useState(existing?.barcodes[0] ?? code ?? '');
@@ -99,6 +122,8 @@ function Form({ existing, code, notFound }: { existing?: Product; code?: string;
       const before = existing;
       showToast('Fiche modifiée', () => db.products.put(before).then(() => undefined));
       back();
+    } else if (addContext) {
+      go(`/ajout/${encodeURIComponent(product.id)}?${addContext}`, true);
     } else {
       go(`/p/${encodeURIComponent(product.id)}`, true);
     }

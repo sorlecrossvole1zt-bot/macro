@@ -2,27 +2,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../lib/db';
 import { checkCoherence, formatNV } from '../lib/nutrients';
+import { searchList } from '../lib/text';
 import { go } from '../router';
 
-export function Home() {
+/** Mes aliments : fiches scannées, saisies ou utilisées. */
+export function Foods() {
   const products = useLiveQuery(() => db.products.orderBy('updatedAt').reverse().toArray(), [], []);
   const [filter, setFilter] = useState('');
-  const f = normalize(filter);
-  const shown = f ? products.filter((p) => normalize(`${p.name} ${p.brand ?? ''}`).includes(f)) : products;
+  const shown = filter.trim() ? searchList(products, filter, (p) => `${p.name} ${p.brand ?? ''}`, 500) : products;
 
   return (
     <div className="screen">
       <header className="bar">
         <span />
-        <h1>Macro</h1>
-        <button className="link" onClick={() => go('/a-propos')}>
-          Infos
-        </button>
+        <h1>Aliments</h1>
+        <span />
       </header>
-
-      <p className="card note">
-        Version de test (étape 1) : scan et fiches produits. Le journal arrive à l’étape 2.
-      </p>
 
       <div className="card stack">
         <button className="btn primary big" onClick={() => go('/scan')}>
@@ -39,7 +34,7 @@ export function Home() {
       </div>
 
       <section className="card">
-        <h3>Produits enregistrés ({products.length})</h3>
+        <h3>Mes aliments ({products.length})</h3>
         {products.length > 5 && (
           <input
             className="search"
@@ -49,7 +44,9 @@ export function Home() {
             aria-label="Filtrer les produits"
           />
         )}
-        {products.length === 0 && <p className="muted">Aucun produit pour l’instant. Scanne ton premier article.</p>}
+        {products.length === 0 && (
+          <p className="muted">Aucun aliment pour l’instant. Les produits scannés et les aliments ajoutés au journal apparaissent ici.</p>
+        )}
         <ul className="list">
           {shown.map((p) => (
             <li key={p.id}>
@@ -72,12 +69,4 @@ export function Home() {
       </section>
     </div>
   );
-}
-
-function normalize(s: string) {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
 }

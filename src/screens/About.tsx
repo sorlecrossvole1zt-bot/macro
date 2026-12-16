@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CIQUAL_CREDIT, CIQUAL_URL } from '../lib/ciqual';
 import { requestPersistentStorage } from '../lib/db';
 import { back } from '../router';
 
@@ -57,9 +58,22 @@ export function About() {
           </a>{' '}
           (contenus sous DbCL, images sous CC BY-SA). Les données peuvent contenir des erreurs.
         </p>
+        <p>
+          Aliments bruts :{' '}
+          <a href={CIQUAL_URL} target="_blank" rel="noreferrer">
+            {CIQUAL_CREDIT}
+          </a>{' '}
+          (version du 3 novembre 2025,{' '}
+          <a href="https://doi.org/10.57745/RDMHWY" target="_blank" rel="noreferrer">
+            doi:10.57745/RDMHWY
+          </a>
+          ), sous Licence Ouverte Etalab 2.0. Valeurs pour 100 g ; protéines N × 6,25 et énergie selon le règlement UE
+          1169/2011, comme sur les étiquettes. « traces » et « &lt; x » comptent pour 0 dans les totaux, qui sont alors des
+          minimums.
+        </p>
         <p className="muted small">
-          Chaque valeur affiche sa source : Open Food Facts, Étiquette (saisie par toi), Corrigé par toi, Converti
-          (kcal ↔ kJ, 1 kcal = 4,184 kJ).
+          Chaque valeur affiche sa source : Open Food Facts, Ciqual, Étiquette (saisie par toi), Corrigé par toi, Estimé
+          (repas dehors), Converti (kcal ↔ kJ, 1 kcal = 4,184 kJ). Une valeur absente est « inconnue », jamais 0.
         </p>
       </section>
 

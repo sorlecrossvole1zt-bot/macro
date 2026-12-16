@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { barcodeVariants, isValidGtin } from './barcode';
-import { fetchOffProduct, mapOffNutrients, mapOffProduct } from './off';
+import { cleanBrand, fetchOffProduct, mapOffNutrients, mapOffProduct, searchOff, servingLabel } from './off';
 import { applyEdits, mergeOffRefresh } from './product';
 import { RateLimiter } from './rateLimit';
 
@@ -45,7 +45,7 @@ describe('Open Food Facts → fiche', () => {
     expect(p.id).toBe('off:4056489000001');
     expect(p.name).toBe('Boisson lactée');
     expect(p.unit).toBe('ml');
-    expect(p.portions).toEqual([{ id: 'off-serving', label: '1 portion (250 ml)', qty: 250, src: 'off' }]);
+    expect(p.portions).toEqual([{ id: 'off-serving', label: '1 portion', qty: 250, src: 'off' }]);
   });
 
   it('« pas de données nutritionnelles » = tout inconnu', () => {
@@ -125,5 +125,59 @@ describe('limite de requêtes', () => {
     expect(l.tryAcquire()).toBe(30_000);
     t = 60_000;
     expect(l.tryAcquire()).toBe(0);
+  });
+});
+
+describe('nom de portion', () => {
+  it('garde le nom, pas la quantité répétée', () => {
+    expect(servingLabel('1 Cup (150 g)')).toBe('1 Cup');
+    expect(servingLabel('2 biscuits (20 g)')).toBe('2 biscuits');
+    expect(servingLabel('150g')).toBe('1 portion');
+    expect(servingLabel('250 ml')).toBe('1 portion');
+    expect(servingLabel('30 g (2 biscuits)')).toBe('1 portion');
+    expect(servingLabel(undefined)).toBe('1 portion');
+  });
+});
+
+describe('recherche Open Food Facts par nom', () => {
+  it('marques au format de la recherche', () => {
+    expect(cleanBrand('xx:milbona')).toBe('Milbona');
+    expect(cleanBrand('xx:golden-sun')).toBe('Golden sun');
+    expect(cleanBrand('xx:Siggi’s')).toBe('Siggi’s');
+    expect(cleanBrand(' Lidl')).toBe('Lidl');
+    const p = mapOffProduct({ code: '1', brands: ['xx:milbona', 'xx:lidl'] }, '1');
+    expect(p.brand).toBe('Milbona, Lidl');
+  });
+
+  it('transforme les résultats, fiches sans calories en dernier', async () => {
+    let url = '';
+    const fake = (async (u: string) => {
+      url = u;
+      return new Response(
+        JSON.stringify({
+          count: 3,
+          hits: [
+            { code: '111', product_name: 'Skyr sans valeurs', brands: ['xx:milbona'], nutriments: {} },
+            { code: '222', product_name: 'Skyr', brands: ['xx:milbona'], nutriments: { 'energy-kcal_100g': 57 } },
+            { product_name: 'Sans code' },
+          ],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const r = await searchOff('skyr milbona', fake);
+    expect(url).toContain('search.openfoodfacts.org/search?q=skyr%20milbona');
+    expect(url).not.toContain('app_name'); // refusé par ce service
+    expect(r.status).toBe('ok');
+    if (r.status !== 'ok') return;
+    expect(r.products.map((p) => p.id)).toEqual(['off:222', 'off:111']);
+    expect(r.products[1].nutrients.energyKcal.v).toBeNull(); // pas de 0 inventé
+    expect(r.count).toBe(3);
+  });
+
+  it('limite de 10 recherches par minute', () => {
+    const l = new RateLimiter(10, 60_000, () => 0);
+    for (let i = 0; i < 10; i++) expect(l.tryAcquire()).toBe(0);
+    expect(l.tryAcquire()).toBeGreaterThan(0);
   });
 });

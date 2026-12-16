@@ -13,6 +13,7 @@ import {
   type NutrientKey,
   type Source,
 } from '../lib/nutrients';
+import { CIQUAL_CREDIT, CIQUAL_URL } from '../lib/ciqual';
 import { fetchOffProduct, offProductUrl } from '../lib/off';
 import { mergeOffRefresh, newId, type Product } from '../lib/product';
 import { showToast } from '../lib/undo';
@@ -27,8 +28,8 @@ export function ProductScreen({ id }: { id: string }) {
     return (
       <div className="screen">
         <header className="bar">
-          <button className="link" onClick={() => go('/', true)}>
-            ‹ Accueil
+          <button className="link" onClick={() => go('/aliments', true)}>
+            ‹ Aliments
           </button>
           <h1>Produit</h1>
           <span />
@@ -55,7 +56,7 @@ function ProductView({ product }: { product: Product }) {
   async function remove() {
     const before = product;
     await db.products.delete(product.id);
-    go('/', true);
+    go('/aliments', true);
     showToast(`« ${before.name} » supprimé`, () => db.products.put(before).then(() => undefined));
   }
 
@@ -118,6 +119,10 @@ function ProductView({ product }: { product: Product }) {
           </div>
         </div>
       </section>
+
+      <button className="btn primary big" onClick={() => go(`/ajout/${encodeURIComponent(product.id)}`)}>
+        Ajouter au journal
+      </button>
 
       <section className="card">
         <label className="field inline">
@@ -195,6 +200,15 @@ function ProductView({ product }: { product: Product }) {
             Open Food Facts
           </a>{' '}
           (licence ODbL), contributeurs bénévoles. Peut contenir des erreurs : compare avec l’étiquette.
+        </p>
+      )}
+      {product.origin === 'ciqual' && (
+        <p className="attribution">
+          Données :{' '}
+          <a href={CIQUAL_URL} target="_blank" rel="noreferrer">
+            {CIQUAL_CREDIT}
+          </a>{' '}
+          (Licence Ouverte Etalab 2.0). Valeurs moyennes pour 100 g, protéines N × 6,25.
         </p>
       )}
     </div>

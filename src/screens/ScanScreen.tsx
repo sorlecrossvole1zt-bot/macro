@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Scanner } from '../components/Scanner';
 import { cleanBarcode, isValidGtin } from '../lib/barcode';
 import { db, findByBarcode } from '../lib/db';
+import { contextQuery, readContext } from '../lib/journal';
 import { fetchOffProduct } from '../lib/off';
 import { back, go } from '../router';
 
@@ -10,8 +11,14 @@ type Phase =
   | { kind: 'loading'; code: string }
   | { kind: 'message'; code: string; text: string; canRetry: boolean };
 
-export function ScanScreen({ manual }: { manual: boolean }) {
+export function ScanScreen({ manual, params }: { manual: boolean; params: URLSearchParams }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'scan' });
+  // Venu de « Ajouter » : après le scan, on passe directement à la quantité.
+  const ctx = params.has('d') ? contextQuery(readContext(params)) : null;
+  const openProduct = (id: string) =>
+    go(ctx ? `/ajout/${encodeURIComponent(id)}?${ctx}` : `/p/${encodeURIComponent(id)}`, true);
+  const newForm = (code: string, notFound: boolean) =>
+    go(`/nouveau?code=${code}${notFound ? '&introuvable=1' : ''}${ctx ? `&${ctx}` : ''}`, true);
   const [typed, setTyped] = useState('');
   const [checksumWarning, setChecksumWarning] = useState(false);
 
@@ -21,15 +28,15 @@ export function ScanScreen({ manual }: { manual: boolean }) {
     setPhase({ kind: 'loading', code });
     // 1. Déjà enregistré sur ce téléphone ? (marche hors ligne)
     const local = await findByBarcode(code);
-    if (local) return go(`/p/${encodeURIComponent(local.id)}`, true);
+    if (local) return openProduct(local.id);
     // 2. Sinon, Open Food Facts.
     const r = await fetchOffProduct(code);
     switch (r.status) {
       case 'found':
         await db.products.put(r.product);
-        return go(`/p/${encodeURIComponent(r.product.id)}`, true);
+        return openProduct(r.product.id);
       case 'not_found':
-        return go(`/nouveau?code=${code}&introuvable=1`, true);
+        return newForm(code, true);
       case 'offline':
         return setPhase({
           kind: 'message',
@@ -87,7 +94,7 @@ export function ScanScreen({ manual }: { manual: boolean }) {
                 Réessayer
               </button>
             )}
-            <button className="btn primary" onClick={() => go(`/nouveau?code=${phase.code}`, true)}>
+            <button className="btn primary" onClick={() => newForm(phase.code, false)}>
               Remplir depuis l’étiquette
             </button>
             <button className="btn" onClick={() => setPhase({ kind: 'scan' })}>

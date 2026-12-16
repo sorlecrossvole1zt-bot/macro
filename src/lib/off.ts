@@ -34,6 +34,10 @@ const FIELDS = [
 ].join(',');
 
 export const productLimiter = new RateLimiter(15, 60_000);
+export const searchLimiter = new RateLimiter(10, 60_000);
+
+/** Recherche par nom (service « search-a-licious » d'Open Food Facts). */
+export const SEARCH_HOST = 'https://search.openfoodfacts.org';
 
 export function offProductUrl(code: string): string {
   return `${OFF_HOST}/product/${encodeURIComponent(code)}`;
@@ -127,13 +131,16 @@ export function mapOffNutrients(nutriments: Record<string, unknown> | undefined)
 export function mapOffProduct(p: OffProduct, scannedCode: string): Product {
   const code = p.code || scannedCode;
   const unit: Unit = (p.product_quantity_unit || '').toLowerCase() === 'ml' ? 'ml' : 'g';
-  const brands = Array.isArray(p.brands) ? p.brands.join(', ') : p.brands;
+  const brands = (Array.isArray(p.brands) ? p.brands : (p.brands ?? '').split(','))
+    .map(cleanBrand)
+    .filter(Boolean)
+    .join(', ');
   const portions: Portion[] = [];
   const serving = num(p.serving_quantity);
   if (serving !== null && serving > 0) {
     portions.push({
       id: 'off-serving',
-      label: p.serving_size ? `1 portion (${p.serving_size})` : '1 portion',
+      label: servingLabel(p.serving_size),
       qty: serving,
       src: 'off',
     });
@@ -146,7 +153,7 @@ export function mapOffProduct(p: OffProduct, scannedCode: string): Product {
     origin: 'off',
     barcodes: [...new Set([code, scannedCode])],
     name: (p.product_name_fr || p.product_name || p.generic_name_fr || '').trim() || 'Produit sans nom',
-    brand: brands?.trim() || undefined,
+    brand: brands || undefined,
     unit,
     nutrients,
     offNutrients: nutrients,
@@ -156,4 +163,56 @@ export function mapOffProduct(p: OffProduct, scannedCode: string): Product {
     updatedAt: now,
     offFetchedAt: now,
   };
+}
+
+const PURE_QTY = /^\d+(?:[.,]\d+)?\s*(?:g|gr|ml|cl|l|kg)\.?$/i;
+
+/** Nom de la portion : « 1 Cup (150 g) » → « 1 Cup » ; « 150 g » → « 1 portion » (la quantité est affichée à côté). */
+export function servingLabel(size: string | undefined): string {
+  const s = (size ?? '').trim();
+  if (!s || PURE_QTY.test(s)) return '1 portion';
+  const named = s.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return named && !PURE_QTY.test(named) && /[a-zà-ÿ]/i.test(named) ? named : '1 portion';
+}
+
+/** « xx:golden-sun » (format de la recherche) → « Golden sun ». */
+export function cleanBrand(raw: string): string {
+  let b = raw.trim().replace(/^[a-z]{2}:/, '');
+  if (!b.includes(' ')) b = b.replace(/-/g, ' ');
+  if (b === b.toLowerCase()) b = b.charAt(0).toUpperCase() + b.slice(1);
+  return b.trim();
+}
+
+export type OffSearch =
+  | { status: 'ok'; products: Product[]; count: number }
+  | { status: 'rate_limited'; retryInMs: number }
+  | { status: 'offline' }
+  | { status: 'error'; message: string };
+
+/**
+ * Recherche par nom. À n'appeler que sur validation (jamais à chaque lettre) :
+ * Open Food Facts limite à 10 recherches par minute.
+ */
+export async function searchOff(query: string, fetchFn: typeof fetch = fetch, pageSize = 24): Promise<OffSearch> {
+  const wait = searchLimiter.tryAcquire();
+  if (wait > 0) return { status: 'rate_limited', retryInMs: wait };
+  const url = `${SEARCH_HOST}/search?q=${encodeURIComponent(query)}&langs=fr&page_size=${pageSize}&fields=${FIELDS}`;
+  let res: Response;
+  try {
+    res = await fetchFn(url, { headers: { Accept: 'application/json' } });
+  } catch {
+    return typeof navigator !== 'undefined' && !navigator.onLine
+      ? { status: 'offline' }
+      : { status: 'error', message: 'Open Food Facts ne répond pas. Vérifie ta connexion.' };
+  }
+  if (res.status === 429 || res.status === 503) return { status: 'rate_limited', retryInMs: 60_000 };
+  if (!res.ok) return { status: 'error', message: `Erreur de recherche Open Food Facts (${res.status}).` };
+  const json = (await res.json()) as { hits?: OffProduct[]; count?: number };
+  const products = (json.hits ?? [])
+    .filter((h): h is OffProduct & { code: string } => typeof h.code === 'string' && h.code !== '')
+    .map((h) => mapOffProduct(h, h.code));
+  // Les fiches sans calories passent en fin de liste.
+  const known = (p: Product) => (p.nutrients.energyKcal.v !== null ? 0 : 1);
+  products.sort((a, b) => known(a) - known(b));
+  return { status: 'ok', products, count: json.count ?? products.length };
 }

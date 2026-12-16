@@ -13,7 +13,7 @@ export interface Portion {
 }
 
 export interface Product {
-  /** 'off:<code>' pour Open Food Facts, 'u:<uuid>' pour une fiche perso, 'ciqual:<id>' plus tard. */
+  /** 'off:<code>' pour Open Food Facts, 'u:<uuid>' pour une fiche perso, 'ciqual:<code>' pour Ciqual. */
   id: string;
   origin: 'off' | 'label' | 'ciqual';
   /** Codes-barres connus (scanné + code renvoyé par Open Food Facts). */
@@ -31,6 +31,8 @@ export interface Product {
   favorite?: boolean;
   /** Dernière quantité utilisée (préremplie au prochain ajout). */
   lastQty?: { amount: number; portionId?: string };
+  /** Dernier ajout au journal (liste « Récents »). */
+  lastUsedAt?: number;
   createdAt: number;
   updatedAt: number;
   offFetchedAt?: number;
