@@ -2,7 +2,7 @@
 
 Suivi des calories et des macros, en français. Application web installable (PWA), hors ligne, sans compte ni serveur : toutes les données restent sur l'appareil.
 
-> Étape 2 (test) : journal du jour, objectifs, aliments bruts Ciqual, recherche Open Food Facts, repas dehors, copie de repas. Recettes, poids, historique et sauvegardes arrivent à l'étape 3.
+> Version de test : journal du jour, objectifs, aliments bruts Ciqual, recherche Open Food Facts, repas dehors, copie de repas, récap de la semaine et du mois, suivi du poids. Recettes et sauvegardes arrivent ensuite.
 
 ## Données
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { MEAL_LABELS, MEALS, type Meal } from '../lib/journal';
 import { formatNumber, formatQty, type NutrientKey, type QtyValue, type SumValue } from '../lib/nutrients';
 import { go } from '../router';
+import { Icon } from './icons';
 
 /** Panneau qui monte du bas de l'écran. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -82,29 +83,28 @@ export function formatSum(s: SumValue, decimals = 0): string {
   return s.unknown > 0 || s.min ? `≥ ${n}` : n;
 }
 
-/** Barre de progression neutre, avec la zone cible si c'est une fourchette. */
-export function Bar({ value, min, max }: { value: number; min: number; max: number }) {
-  const scale = Math.max(max * 1.15, value, 1);
-  const pct = (x: number) => `${Math.min(100, (x / scale) * 100)}%`;
-  return (
-    <div className="bar-track" aria-hidden="true">
-      <div className="bar-zone" style={{ left: pct(min), width: `calc(${pct(max)} - ${pct(min)})` }} />
-      <div className="bar-fill" style={{ width: pct(value) }} />
-    </div>
-  );
-}
+export const TABS = [
+  { path: '/', label: 'Journal', icon: Icon.Journal },
+  { path: '/suivi', label: 'Suivi', icon: Icon.Stats },
+  { path: '/aliments', label: 'Aliments', icon: Icon.Food },
+  { path: '/reglages', label: 'Réglages', icon: Icon.Settings },
+];
 
+/** Barre d'onglets flottante ; la pastille glisse vers l'onglet actif. */
 export function BottomNav({ path }: { path: string }) {
-  const tabs = [
-    { path: '/', label: 'Journal' },
-    { path: '/aliments', label: 'Aliments' },
-    { path: '/reglages', label: 'Réglages' },
-  ];
+  const index = Math.max(0, TABS.findIndex((t) => t.path === path));
   return (
-    <nav className="tabbar">
-      {tabs.map((t) => (
-        <button key={t.path} className={path === t.path ? 'on' : ''} onClick={() => go(t.path, true)}>
-          {t.label}
+    <nav className="tabbar" style={{ '--i': index } as React.CSSProperties}>
+      <span className="tab-indicator" aria-hidden="true" />
+      {TABS.map((t) => (
+        <button
+          key={t.path}
+          className={path === t.path ? 'on' : ''}
+          aria-current={path === t.path ? 'page' : undefined}
+          onClick={() => path !== t.path && go(t.path, true)}
+        >
+          <t.icon />
+          <span>{t.label}</span>
         </button>
       ))}
     </nav>

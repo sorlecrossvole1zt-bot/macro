@@ -8,10 +8,9 @@ export function Settings() {
   const t = goals ? computeTargets(goals) : null;
   return (
     <div className="screen">
-      <header className="bar">
-        <span />
+      <header className="page-title">
+        <span className="eyebrow">Macro</span>
         <h1>Réglages</h1>
-        <span />
       </header>
 
       <section className="card">

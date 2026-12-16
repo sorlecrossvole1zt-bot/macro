@@ -3,18 +3,21 @@ import { useState } from 'react';
 import { db, getGoals } from '../lib/db';
 import { computeTargets, goalsWarnings, validateGoals, type Goals } from '../lib/goals';
 import { formatNumber, parseValue } from '../lib/nutrients';
+import { weightTrend } from '../lib/stats';
 import { showToast } from '../lib/undo';
 import { back, go } from '../router';
 
 export function GoalsScreen({ first }: { first: boolean }) {
   const goals = useLiveQuery(() => getGoals(), [], null);
-  if (goals === null) return <div className="screen" />;
-  return <GoalsForm goals={goals} first={first} />;
+  const weights = useLiveQuery(() => db.weights.toArray(), [], null);
+  if (goals === null || weights === null) return <div className="screen" />;
+  const trend = weightTrend(weights);
+  return <GoalsForm goals={goals} first={first} avgWeight={trend.length ? trend[trend.length - 1].avg7 : undefined} />;
 }
 
 type F = 'kcalMin' | 'kcalMax' | 'weightKg' | 'proteinPerKg' | 'fatPerKg' | 'carbsG';
 
-function GoalsForm({ goals, first }: { goals?: Goals; first: boolean }) {
+function GoalsForm({ goals, first, avgWeight }: { goals?: Goals; first: boolean; avgWeight?: number }) {
   const init = (x: number | undefined) => (x === undefined ? '' : formatNumber(x, 2));
   const [f, setF] = useState<Record<F, string>>({
     kcalMin: init(goals?.kcalMin),
@@ -109,6 +112,11 @@ function GoalsForm({ goals, first }: { goals?: Goals; first: boolean }) {
             <span>Poids de référence (kg)</span>
             <input inputMode="decimal" value={f.weightKg} onChange={set('weightKg')} placeholder="75" />
           </label>
+          {avgWeight !== undefined && Math.abs((n('weightKg') ?? 0) - avgWeight) >= 0.05 && (
+            <button type="button" className="link small" onClick={() => setF({ ...f, weightKg: formatNumber(avgWeight, 1) })}>
+              Utiliser ta moyenne sur 7 jours : {formatNumber(avgWeight, 1)} kg
+            </button>
+          )}
           <div className="row">
             <label className="field">
               <span>Protéines (g par kg)</span>

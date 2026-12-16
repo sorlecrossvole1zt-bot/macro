@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { BottomNav } from './components/ui';
+import { BottomNav, TABS } from './components/ui';
 import { requestPersistentStorage } from './lib/db';
 import { contextQuery, readContext } from './lib/journal';
 import { dismissToast, subscribeToast, type Toast } from './lib/undo';
@@ -15,9 +15,8 @@ import { ProductScreen } from './screens/ProductScreen';
 import { QuickAdd } from './screens/QuickAdd';
 import { ScanScreen } from './screens/ScanScreen';
 import { Settings } from './screens/Settings';
-import { Today } from './screens/Today';
-
-const TABS = ['/', '/aliments', '/reglages'];
+import { Stats } from './screens/Stats';
+import { RingDefs, Today } from './screens/Today';
 
 export function App() {
   const { path, params } = useRoute();
@@ -49,14 +48,17 @@ export function App() {
     );
   else if (path === '/objectifs') screen = <GoalsScreen first={params.get('premier') === '1'} />;
   else if (path === '/reglages') screen = <Settings />;
+  else if (path === '/suivi') screen = <Stats params={params} />;
   else if (path === '/aliments') screen = <Foods />;
   else if (path === '/a-propos') screen = <About />;
-  else screen = <Today params={params} />;
+  else screen = <Today key={params.get('d') ?? 'today'} params={params} />;
 
-  const tab = TABS.includes(path) ? path : path === '' ? '/' : null;
+  const tab = TABS.some((t) => t.path === path) ? path : path === '' ? '/' : null;
 
   return (
     <>
+      <div className="backdrop" aria-hidden="true" />
+      <RingDefs />
       {screen}
       {tab && <BottomNav path={tab} />}
       <UpdateBanner />

@@ -13,10 +13,9 @@ export function Foods() {
 
   return (
     <div className="screen">
-      <header className="bar">
-        <span />
+      <header className="page-title">
+        <span className="eyebrow">Ma base</span>
         <h1>Aliments</h1>
-        <span />
       </header>
 
       <div className="card stack">

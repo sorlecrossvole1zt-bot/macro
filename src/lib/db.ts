@@ -3,6 +3,7 @@ import { barcodeVariants } from './barcode';
 import type { Goals } from './goals';
 import type { Entry } from './journal';
 import type { Product } from './product';
+import type { Weight } from './stats';
 
 export interface Meta {
   key: string;
@@ -29,6 +30,7 @@ export class MacroDB extends Dexie {
   entries!: EntityTable<Entry, 'id'>;
   days!: EntityTable<Day, 'date'>;
   searches!: EntityTable<SearchCache, 'q'>;
+  weights!: EntityTable<Weight, 'date'>;
   meta!: EntityTable<Meta, 'key'>;
 
   constructor(name = 'macro') {
@@ -42,6 +44,9 @@ export class MacroDB extends Dexie {
       entries: 'id, date, productId',
       days: 'date',
       searches: 'q, at',
+    });
+    this.version(3).stores({
+      weights: 'date',
     });
   }
 }
